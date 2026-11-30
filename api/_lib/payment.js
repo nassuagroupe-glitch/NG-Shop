@@ -5,7 +5,17 @@ import { createClient } from '@supabase/supabase-js';
 
 // Nouvelle API CinetPay v1 (comptes panel.cinetpay.net).
 // La clé détermine l'environnement : sk_test_… = Sandbox, sk_live_… = Production.
+// Relais optionnel à IP fixe (CinetPay impose une liste blanche IP, or Vercel
+// n'a pas d'IP fixe) : CINETPAY_PROXY_URL = https://relais.exemple.com/sandbox
+// (ou /live) et CINETPAY_PROXY_SECRET = secret partagé vérifié par le relais.
+function relayHeaders() {
+  return process.env.CINETPAY_PROXY_URL && process.env.CINETPAY_PROXY_SECRET
+    ? { 'X-Relay-Secret': process.env.CINETPAY_PROXY_SECRET }
+    : {};
+}
+
 function cinetpayBase() {
+  if (process.env.CINETPAY_PROXY_URL) return process.env.CINETPAY_PROXY_URL.replace(/\/$/, '');
   if (process.env.CINETPAY_BASE_URL) return process.env.CINETPAY_BASE_URL.replace(/\/$/, '');
   return String(process.env.CINETPAY_API_KEY || '').startsWith('sk_live_') ? 'https://api.cinetpay.co' : 'https://api.cinetpay.net';
 }
@@ -49,7 +59,7 @@ async function getToken(force = false) {
   if (!force && tokenCache.token && Date.now() < tokenCache.until) return tokenCache.token;
   const res = await fetch(`${cinetpayBase()}/v1/oauth/login`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...relayHeaders() },
     body: JSON.stringify({ api_key: process.env.CINETPAY_API_KEY, api_password: process.env.CINETPAY_API_PASSWORD })
   });
   const json = await res.json().catch(() => null);
@@ -67,7 +77,7 @@ async function cinetpayRequest(method, path, body) {
     const token = await getToken(attempt > 0);
     const res = await fetch(`${cinetpayBase()}${path}`, {
       method,
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${token}` },
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${token}`, ...relayHeaders() },
       body: body ? JSON.stringify(body) : undefined
     });
     const json = await res.json().catch(() => null);
