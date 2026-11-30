@@ -78,7 +78,11 @@ function OrderTracking() {
             <div className="total-due-row" style={{ display: 'flex', justifyContent: 'space-between', fontFamily: 'var(--font-heading)', fontWeight: 600, fontSize: 20, marginTop: 6 }}>
               <span>Total</span><span>{fmt(order.total)}</span>
             </div>
-            <div style={{ fontSize: 12, opacity: 0.6 }}>Paiement par {order.payment_method}, réglé à la livraison.</div>
+            <div style={{ fontSize: 12, opacity: 0.6 }}>
+              {order.payment_status === 'Payée'
+                ? `Payée en ligne${order.paid_at ? ' le ' + new Date(order.paid_at).toLocaleDateString('fr-FR') : ''}.`
+                : `Paiement par ${order.payment_method}, réglé à la livraison.`}
+            </div>
           </aside>
         </div>
       )}

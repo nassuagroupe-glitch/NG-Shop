@@ -124,3 +124,4 @@ alter publication supabase_realtime add table reviews;
 
 -- Espace administrateur (produits, photos, caisse, gérants) : voir supabase-admin.sql
 -- (généré par `node scripts/build-admin-sql.mjs` à partir de scripts/admin-schema.sql + src/data.js)
+-- Paiement en ligne CinetPay + demandes de maintenance : voir supabase-paiement.sql

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { PAYMENTS, COMMUNES, fmt } from '../data.js';
 import { useProducts } from '../useProducts.js';
 import { createOrder } from '../useOrders.js';
+import { usePaymentEnabled, startOnlinePayment, ONLINE_PAYMENT, ONLINE_PAYMENT_NOTE } from '../usePayment.js';
 
 const EMPTY_CUSTOMER = { name: '', phone: '', commune: COMMUNES[0], address: '', notes: '' };
 
@@ -12,6 +13,9 @@ export default function Panier({ st, go, incCart, decCart, removeCart, setPay, c
   const [orderResult, setOrderResult] = useState(null);
 
   const PRODUCTS = useProducts();
+  const onlineEnabled = usePaymentEnabled();
+  const paymentChoices = onlineEnabled ? [{ id: ONLINE_PAYMENT, note: ONLINE_PAYMENT_NOTE }, ...PAYMENTS] : PAYMENTS;
+  const payOnline = onlineEnabled && st.pay === ONLINE_PAYMENT;
   // un produit retiré de la boutique depuis l'ajout au panier est ignoré
   const cartLines = Object.keys(st.cart)
     .map((id) => ({ id, p: PRODUCTS.find((x) => x.id === id), qty: st.cart[id] }))
@@ -35,15 +39,24 @@ export default function Panier({ st, go, incCart, decCart, removeCart, setPay, c
       const id = await createOrder({
         customer,
         items: cartLines.map((l) => ({ id: l.id, name: l.p.name, price: l.p.price, qty: l.qty, code: l.p.code })),
-        paymentMethod: st.pay,
+        paymentMethod: payOnline ? ONLINE_PAYMENT : (st.pay === ONLINE_PAYMENT ? PAYMENTS[0].id : st.pay),
         subtotalHT: ht,
         tva,
         deliveryFee: port,
         total
       });
-      setOrderResult({ id, total });
       clearCart();
       setCustomer(EMPTY_CUSTOMER);
+      if (payOnline) {
+        try {
+          await startOnlinePayment('order', id);
+          return; // redirection vers la page de paiement CinetPay
+        } catch {
+          setOrderResult({ id, total, paymentFailed: true });
+          return;
+        }
+      }
+      setOrderResult({ id, total });
     } catch {
       setOrderError("La commande n'a pas pu être enregistrée. Vérifiez votre connexion et réessayez.");
     } finally {
@@ -61,6 +74,12 @@ export default function Panier({ st, go, incCart, decCart, removeCart, setPay, c
             <div className="notice" style={{ marginBottom: 20 }}>
               Commande enregistrée, référence <strong style={{ fontWeight: 600 }}>{orderResult.id}</strong> — total {fmt(orderResult.total)}.
               Conservez cette référence pour suivre votre livraison depuis l'écran Suivi.
+              {orderResult.paymentFailed && (
+                <div style={{ marginTop: 8, color: 'var(--color-accent-2-700)' }}>
+                  La page de paiement en ligne n'a pas pu s'ouvrir. Votre commande est bien enregistrée : vous pourrez régler à la livraison,
+                  ou nous contacter sur WhatsApp.
+                </div>
+              )}
             </div>
           ) : (
             <p style={{ opacity: 0.7 }}>
@@ -130,9 +149,9 @@ export default function Panier({ st, go, incCart, decCart, removeCart, setPay, c
             </div>
 
             <div style={{ marginTop: 28 }}>
-              <h5 style={{ marginBottom: 12 }}>Paiement à la livraison</h5>
+              <h5 style={{ marginBottom: 12 }}>Paiement</h5>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxWidth: 420 }}>
-                {PAYMENTS.map((m) => (
+                {paymentChoices.map((m) => (
                   <button
                     key={m.id}
                     className={'choice-row' + (st.pay === m.id ? ' active' : '')}
@@ -153,11 +172,15 @@ export default function Panier({ st, go, incCart, decCart, removeCart, setPay, c
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14 }}><span style={{ opacity: 0.65 }}>TVA 18 %</span><span>{fmt(tva)}</span></div>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14 }}><span style={{ opacity: 0.65 }}>Livraison Abidjan</span><span>{port ? fmt(port) : 'offerte'}</span></div>
             <div className="total-due-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 8, fontFamily: 'var(--font-heading)', fontWeight: 600, fontSize: 22 }}>
-              <span>À payer à la livraison</span><span>{fmt(total)}</span>
+              <span>{payOnline ? 'À payer maintenant' : 'À payer à la livraison'}</span><span>{fmt(total)}</span>
             </div>
-            <div style={{ fontSize: 12, opacity: 0.6 }}>Paiement par {st.pay}, réglé directement au livreur.</div>
+            <div style={{ fontSize: 12, opacity: 0.6 }}>
+              {payOnline
+                ? 'Vous serez redirigé vers la page sécurisée CinetPay (Orange Money, MTN, Moov, Wave ou carte).'
+                : `Paiement par ${st.pay === ONLINE_PAYMENT ? PAYMENTS[0].id : st.pay}, réglé directement au livreur.`}
+            </div>
             <button className="btn btn-primary btn-block" onClick={handleCheckout} disabled={submitting}>
-              {submitting ? 'Envoi en cours…' : 'Valider la commande'}
+              {submitting ? 'Envoi en cours…' : payOnline ? 'Payer et valider la commande' : 'Valider la commande'}
             </button>
             <button className="btn btn-secondary btn-block" onClick={() => window.print()}>Imprimer le devis</button>
             {orderError && (

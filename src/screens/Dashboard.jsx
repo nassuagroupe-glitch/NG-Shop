@@ -9,6 +9,13 @@ import { useAuth } from '../useAuth.js';
 import { useOrdersList, updateOrderStatus } from '../useOrders.js';
 import { useReviewsModeration, approveReview, deleteReview } from '../useReviews.js';
 import Stars from '../components/Stars.jsx';
+import { useMaintenanceList, updateMaintenanceStatus, MAINTENANCE_STATUSES } from '../useMaintenance.js';
+
+function PayBadge({ status }) {
+  const s = status || 'À la livraison';
+  const tone = s === 'Payée' ? 'ok' : s === 'Échec du paiement' ? 'danger' : '';
+  return <span className={'stock-inline' + (tone ? ' tone-' + tone : '')} style={{ whiteSpace: 'nowrap', fontSize: 12 }}>{s}</span>;
+}
 
 const ORDER_STATUSES = ['Nouvelle', 'En préparation', 'En livraison', 'Livrée', 'Annulée'];
 
@@ -87,7 +94,7 @@ function Apercu({ goProducts }) {
             <div style={{ opacity: 0.6, fontSize: 14 }}>Aucune commande pour le moment.</div>
           ) : (
             <table className="table">
-              <thead><tr><th>Réf.</th><th>Client</th><th>Téléphone</th><th>Commune</th><th style={{ textAlign: 'right' }}>Montant</th><th>Statut</th></tr></thead>
+              <thead><tr><th>Réf.</th><th>Client</th><th>Téléphone</th><th>Commune</th><th style={{ textAlign: 'right' }}>Montant</th><th>Paiement</th><th>Statut</th></tr></thead>
               <tbody>
                 {orders.map((o) => (
                   <tr key={o.id}>
@@ -95,7 +102,8 @@ function Apercu({ goProducts }) {
                     <td>{o.customer?.name}</td>
                     <td>{o.customer?.phone}</td>
                     <td>{o.customer?.commune}</td>
-                    <td style={{ textAlign: 'right' }}>{fmt(o.total)}</td>
+                    <td style={{ textAlign: 'right' }}>{fmt(Number(o.total))}</td>
+                    <td><PayBadge status={o.payment_status} /><div style={{ fontSize: 11, opacity: 0.55 }}>{o.payment_method}</div></td>
                     <td>
                       <select
                         className="input"
@@ -129,6 +137,8 @@ function Apercu({ goProducts }) {
         </aside>
       </div>
 
+      <MaintenanceSection />
+
       <div style={{ marginTop: 48 }}>
         <h5 style={{ marginBottom: 12 }}>Avis clients à modérer {pendingReviews.length > 0 && `(${pendingReviews.length})`}</h5>
         {reviewsLoading ? (
@@ -161,5 +171,47 @@ function Apercu({ goProducts }) {
         )}
       </div>
     </>
+  );
+}
+
+function MaintenanceSection() {
+  const { requests, loading } = useMaintenanceList();
+  return (
+    <div style={{ marginTop: 48 }}>
+      <h5 style={{ marginBottom: 12 }}>Demandes de maintenance</h5>
+      {loading ? (
+        <div style={{ opacity: 0.6, fontSize: 14 }}>Chargement…</div>
+      ) : requests.length === 0 ? (
+        <div style={{ opacity: 0.6, fontSize: 14 }}>Aucune demande pour le moment.</div>
+      ) : (
+        <div style={{ overflowX: 'auto' }}>
+          <table className="table">
+            <thead><tr><th>Date</th><th>Client</th><th>Service</th><th>Panne</th><th>Paiement</th><th>Statut</th></tr></thead>
+            <tbody>
+              {requests.map((r) => (
+                <tr key={r.id}>
+                  <td style={{ whiteSpace: 'nowrap' }}>{new Date(r.created_at).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</td>
+                  <td>
+                    <div>{r.customer?.name}</div>
+                    <div style={{ fontSize: 12, opacity: 0.6 }}>{r.customer?.phone} · {r.customer?.commune}{r.customer?.address ? ' — ' + r.customer.address : ''}</div>
+                  </td>
+                  <td>
+                    <div>{r.service}</div>
+                    <div style={{ fontSize: 12, opacity: 0.6 }}>{r.inter_type} · {r.slot} · {fmt(r.price)}</div>
+                  </td>
+                  <td style={{ maxWidth: 240, fontSize: 13 }}>{[r.equipment, r.symptoms].filter(Boolean).join(' — ') || '—'}</td>
+                  <td><PayBadge status={r.payment_status} /><div style={{ fontSize: 11, opacity: 0.55 }}>{r.payment_method}</div></td>
+                  <td>
+                    <select className="input" style={{ padding: '4px 8px', fontSize: 13 }} value={r.status} onChange={(e) => updateMaintenanceStatus(r.id, e.target.value)}>
+                      {MAINTENANCE_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
+                    </select>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
   );
 }
