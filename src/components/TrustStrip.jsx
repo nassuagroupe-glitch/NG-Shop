@@ -2,7 +2,7 @@ const ITEMS = [
   { icon: '🚚', title: 'Livraison 48 h', sub: 'Abidjan & toute la Côte d\'Ivoire' },
   { icon: '🛠️', title: 'Garantie atelier 12 mois', sub: 'Sur tout le matériel vendu' },
   { icon: '✅', title: 'Paiement sécurisé', sub: 'Mobile money · CB · espèces' },
-  { icon: '📞', title: 'Service technicien local', sub: '+225 07 08 91 23 45' }
+  { icon: '📞', title: 'Service technicien local', sub: '+225 01 01 10 37 01' }
 ];
 
 export default function TrustStrip() {

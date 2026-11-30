@@ -43,7 +43,7 @@ export default function Maintenance({ st, setInter, setSlot, sendRequest, go }) 
             <div className="notice">
               <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 600, marginBottom: 4 }}>Demande reçue — ticket NG-M-2481</div>
               <div style={{ fontSize: 13 }}>
-                Intervention {st.inter.toLowerCase()} — créneau {st.slot.toLowerCase()}. Un technicien confirme par SMS au +225 07 08 91 23 45.
+                Intervention {st.inter.toLowerCase()} — créneau {st.slot.toLowerCase()}. Un technicien confirme par SMS au +225 01 01 10 37 01.
               </div>
               <button className="btn btn-ghost" onClick={() => go('suivi')} style={{ marginTop: 6, paddingLeft: 0 }}>Suivre la réparation →</button>
             </div>
