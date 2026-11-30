@@ -1,4 +1,5 @@
-import { PRODUCTS, SERVICES, CATEGORY_ICONS, fmt, discountOf } from '../data.js';
+import { SERVICES, CATEGORY_ICONS, fmt, discountOf } from '../data.js';
+import { useProducts } from '../useProducts.js';
 import HeroCarousel from '../components/HeroCarousel.jsx';
 import TileLogoSlides from '../components/TileLogoSlides.jsx';
 import Stars from '../components/Stars.jsx';
@@ -9,6 +10,7 @@ const REPAIR_IMAGES = ['/repair/repair1.png', '/repair/repair2.svg', '/repair/re
 
 export default function Boutique({ st, setCat, setQ, openProduct, addToCart, go }) {
   const ratings = useAllRatings();
+  const PRODUCTS = useProducts();
   const catNames = [...new Set(PRODUCTS.map((p) => p.cat))];
   const q = st.q.trim().toLowerCase();
   const isBrowsing = st.cat === 'Tous' && !q;

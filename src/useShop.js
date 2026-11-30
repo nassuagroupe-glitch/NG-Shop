@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
-import { PRODUCTS } from './data.js';
+import { getProducts } from './useProducts.js';
 
 const STORAGE_KEY = 'ng-shop-state-v1';
 
 const DEFAULT_STATE = {
   screen: 'boutique', role: 'Client', cat: 'Tous', q: '', pid: 'p1',
-  cart: { p1: 1, p4: 2 }, pay: 'Orange Money', step: 2,
+  cart: {}, pay: 'Orange Money', step: 2,
   inter: 'Sur site', slot: 'Jeudi matin', requestSent: false,
-  posLines: [{ code: 'NGS-3301', qty: 1 }, { code: 'NGS-3318', qty: 2 }], scan: '', cashDone: false
+  posLines: [], scan: '', cashDone: false
 };
 
 function loadInitial() {
@@ -70,7 +70,7 @@ export function useShop() {
 
     setScan: (scan) => patch({ scan }),
     addCode: (code) => patch((s) => {
-      const p = PRODUCTS.find((x) => x.code.toLowerCase() === code.trim().toLowerCase());
+      const p = getProducts().find((x) => x.visible !== false && x.code.toLowerCase() === code.trim().toLowerCase());
       if (!p) return {};
       const lines = s.posLines.slice();
       const i = lines.findIndex((l) => l.code === p.code);
@@ -78,7 +78,14 @@ export function useShop() {
       else lines.push({ code: p.code, qty: 1 });
       return { posLines: lines, scan: '', cashDone: false };
     }),
-    cashOut: () => patch({ cashDone: true }),
+    incPos: (code) => patch((s) => ({
+      posLines: s.posLines.map((l) => (l.code === code ? { ...l, qty: l.qty + 1 } : l)), cashDone: false
+    })),
+    decPos: (code) => patch((s) => ({
+      posLines: s.posLines.map((l) => (l.code === code ? { ...l, qty: l.qty - 1 } : l)).filter((l) => l.qty > 0), cashDone: false
+    })),
+    removePos: (code) => patch((s) => ({ posLines: s.posLines.filter((l) => l.code !== code), cashDone: false })),
+    cashOut: () => patch({ posLines: [], scan: '', cashDone: true }),
     clearPos: () => patch({ posLines: [], cashDone: false })
   };
 }

@@ -120,3 +120,7 @@ grant execute on function submit_review(text, text, smallint, text) to anon, aut
 
 -- Mises à jour en temps réel pour la file de modération du tableau de bord
 alter publication supabase_realtime add table reviews;
+
+
+-- Espace administrateur (produits, photos, caisse, gérants) : voir supabase-admin.sql
+-- (généré par `node scripts/build-admin-sql.mjs` à partir de scripts/admin-schema.sql + src/data.js)

@@ -506,9 +506,9 @@ export function stockOf(p) {
   return { label: p.stock + ' en stock', tone: 'ok' };
 }
 
-export function cartTotal(cart) {
+export function cartTotal(cart, products = PRODUCTS) {
   return Object.keys(cart).reduce((a, id) => {
-    const p = PRODUCTS.find((x) => x.id === id);
+    const p = products.find((x) => x.id === id);
     return a + (p ? p.price * cart[id] : 0);
   }, 0);
 }

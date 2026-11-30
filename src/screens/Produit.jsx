@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { PRODUCTS, fmt, discountOf } from '../data.js';
+import { fmt, discountOf } from '../data.js';
+import { useProducts } from '../useProducts.js';
 import { StockTag } from './Boutique.jsx';
 import { useProductReviews, submitReview } from '../useReviews.js';
 import Stars from '../components/Stars.jsx';
@@ -9,6 +10,7 @@ const WHATSAPP_HREF = 'https://wa.me/2250101103701?text=' + encodeURIComponent('
 const EMPTY_REVIEW = { customerName: '', rating: 0, comment: '' };
 
 export default function Produit({ st, go, addToCart }) {
+  const PRODUCTS = useProducts();
   const current = PRODUCTS.find((p) => p.id === st.pid) || PRODUCTS[0];
   const { percent, oldPrice } = discountOf(current);
   const { reviews, loading: reviewsLoading, average, count } = useProductReviews(current.id);

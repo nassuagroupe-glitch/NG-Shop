@@ -1,5 +1,9 @@
 import { useState } from 'react';
-import { KPIS, LOW_STOCK_IDS, PRODUCTS, fmt } from '../data.js';
+import { fmt } from '../data.js';
+import { useAllProducts } from '../useProducts.js';
+import { useSales, startOfToday } from '../useSales.js';
+import LoginGate from '../components/LoginGate.jsx';
+import AdminProduits from './AdminProduits.jsx';
 import { StockInline } from './Boutique.jsx';
 import { useAuth } from '../useAuth.js';
 import { useOrdersList, updateOrderStatus } from '../useOrders.js';
@@ -8,66 +12,65 @@ import Stars from '../components/Stars.jsx';
 
 const ORDER_STATUSES = ['Nouvelle', 'En préparation', 'En livraison', 'Livrée', 'Annulée'];
 
-function LoginGate({ signIn }) {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState(null);
-  const [submitting, setSubmitting] = useState(false);
-
-  const submit = async (e) => {
-    e.preventDefault();
-    setError(null);
-    setSubmitting(true);
-    try {
-      await signIn(email, password);
-    } catch {
-      setError('Identifiants incorrects.');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  return (
-    <section>
-      <h1 style={{ marginBottom: 6 }}>Tableau de bord</h1>
-      <div style={{ opacity: 0.65, fontSize: 14, marginBottom: 30 }}>Réservé au gérant. Connectez-vous pour accéder aux commandes.</div>
-      <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 12, maxWidth: 360 }}>
-        <div className="field">
-          <label>Email</label>
-          <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-        </div>
-        <div className="field">
-          <label>Mot de passe</label>
-          <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
-        </div>
-        <button className="btn btn-primary" type="submit" disabled={submitting}>
-          {submitting ? 'Connexion…' : 'Se connecter'}
-        </button>
-        {error && <div className="notice" style={{ color: 'var(--color-accent-2-700)' }}>{error}</div>}
-      </form>
-    </section>
-  );
-}
+const TABS = [
+  { id: 'apercu', label: "Vue d'ensemble" },
+  { id: 'produits', label: 'Produits' }
+];
 
 export default function Dashboard() {
   const { user, ready, signIn, signOutUser } = useAuth();
-  const { orders, loading } = useOrdersList();
-  const { reviews, loading: reviewsLoading } = useReviewsModeration();
-  const pendingReviews = reviews.filter((r) => !r.approved);
-  const lowStock = LOW_STOCK_IDS.map((id) => PRODUCTS.find((p) => p.id === id));
-
-  if (!ready) return null;
+  if (!ready) return <section><p style={{ opacity: 0.6 }}>Chargement…</p></section>;
   if (!user) return <LoginGate signIn={signIn} />;
+  return <DashboardConnecte signOutUser={signOutUser} />;
+}
 
+function DashboardConnecte({ signOutUser }) {
+  const [tab, setTab] = useState('apercu');
   return (
     <section>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 12 }}>
         <h1 style={{ marginBottom: 6 }}>Tableau de bord</h1>
         <button className="btn btn-ghost" onClick={signOutUser}>Se déconnecter</button>
       </div>
-      <div style={{ opacity: 0.65, fontSize: 14, marginBottom: 34 }}>Mercredi 26 août · boutique Plateau &amp; atelier · 2 caisses ouvertes</div>
+      <div style={{ opacity: 0.65, fontSize: 14, marginBottom: 20 }}>
+        {new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+      </div>
+      <div className="admin-tabs">
+        {TABS.map((t) => (
+          <button key={t.id} className={'admin-tab' + (tab === t.id ? ' active' : '')} onClick={() => setTab(t.id)}>{t.label}</button>
+        ))}
+      </div>
+      {tab === 'apercu' ? <Apercu goProducts={() => setTab('produits')} /> : <AdminProduits />}
+    </section>
+  );
+}
+
+function Apercu({ goProducts }) {
+  const { orders, loading } = useOrdersList();
+  const { reviews, loading: reviewsLoading } = useReviewsModeration();
+  const { sales } = useSales();
+  const products = useAllProducts();
+  const pendingReviews = reviews.filter((r) => !r.approved);
+
+  const today = startOfToday();
+  const ordersToday = orders.filter((o) => new Date(o.created_at) >= today && o.status !== 'Annulée');
+  const caisseToday = sales.reduce((a, s) => a + s.total, 0);
+  const enLigneToday = ordersToday.reduce((a, o) => a + Number(o.total), 0);
+  const openOrders = orders.filter((o) => ['Nouvelle', 'En préparation', 'En livraison'].includes(o.status));
+  const visibles = products.filter((p) => p.visible);
+  const rupture = visibles.filter((p) => p.stock === 0);
+  const lowStock = visibles.filter((p) => p.stock <= 4).sort((a, b) => a.stock - b.stock);
+
+  const kpis = [
+    { value: fmt(caisseToday + enLigneToday), label: 'Ventes du jour', delta: `Caisse ${fmt(caisseToday)} (${sales.length} ticket${sales.length > 1 ? 's' : ''}) · en ligne ${fmt(enLigneToday)}` },
+    { value: String(ordersToday.length), label: 'Commandes en ligne du jour', delta: `${openOrders.length} à traiter au total` },
+    { value: String(rupture.length), label: 'Produits en rupture', delta: `${lowStock.length - rupture.length} en stock faible (4 ou moins)` }
+  ];
+
+  return (
+    <>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 34, maxWidth: 900, marginBottom: 48 }}>
-        {KPIS.map((k) => (
+        {kpis.map((k) => (
           <div key={k.label}>
             <div className="kpi-value">{k.value}</div>
             <div style={{ fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', opacity: 0.6, marginTop: 12 }}>{k.label}</div>
@@ -111,7 +114,8 @@ export default function Dashboard() {
         </div>
         <aside>
           <h5 style={{ marginBottom: 12 }}>Stock à surveiller</h5>
-          {lowStock.map((p) => (
+          {lowStock.length === 0 && <div style={{ opacity: 0.6, fontSize: 14 }}>Aucun produit en stock faible.</div>}
+          {lowStock.slice(0, 12).map((p) => (
             <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'baseline', paddingBottom: 12 }}>
               <div>
                 <div className="mini-heading">{p.name}</div>
@@ -120,7 +124,8 @@ export default function Dashboard() {
               <StockInline p={p} />
             </div>
           ))}
-          <button className="btn btn-secondary" style={{ marginTop: 10 }}>Générer le bon de commande</button>
+          {lowStock.length > 12 && <div style={{ fontSize: 13, opacity: 0.6 }}>… et {lowStock.length - 12} autres</div>}
+          <button className="btn btn-secondary" style={{ marginTop: 10 }} onClick={goProducts}>Mettre à jour les stocks</button>
         </aside>
       </div>
 
@@ -135,7 +140,7 @@ export default function Dashboard() {
             <thead><tr><th>Produit</th><th>Client</th><th>Note</th><th>Commentaire</th><th style={{ width: 160 }} /></tr></thead>
             <tbody>
               {pendingReviews.map((r) => {
-                const product = PRODUCTS.find((p) => p.id === r.product_id);
+                const product = products.find((p) => p.id === r.product_id);
                 return (
                   <tr key={r.id}>
                     <td style={{ fontFamily: 'var(--font-heading)', fontWeight: 600 }}>{product ? product.name : r.product_id}</td>
@@ -155,6 +160,6 @@ export default function Dashboard() {
           </table>
         )}
       </div>
-    </section>
+    </>
   );
 }

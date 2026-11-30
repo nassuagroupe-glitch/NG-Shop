@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { PRODUCTS, PAYMENTS, COMMUNES, fmt } from '../data.js';
+import { PAYMENTS, COMMUNES, fmt } from '../data.js';
+import { useProducts } from '../useProducts.js';
 import { createOrder } from '../useOrders.js';
 
 const EMPTY_CUSTOMER = { name: '', phone: '', commune: COMMUNES[0], address: '', notes: '' };
@@ -10,11 +11,11 @@ export default function Panier({ st, go, incCart, decCart, removeCart, setPay, c
   const [orderError, setOrderError] = useState(null);
   const [orderResult, setOrderResult] = useState(null);
 
-  const cartLines = Object.keys(st.cart).map((id) => {
-    const p = PRODUCTS.find((x) => x.id === id);
-    const qty = st.cart[id];
-    return { id, p, qty };
-  });
+  const PRODUCTS = useProducts();
+  // un produit retiré de la boutique depuis l'ajout au panier est ignoré
+  const cartLines = Object.keys(st.cart)
+    .map((id) => ({ id, p: PRODUCTS.find((x) => x.id === id), qty: st.cart[id] }))
+    .filter((l) => l.p);
   const ttc = cartLines.reduce((a, l) => a + l.p.price * l.qty, 0);
   const ht = Math.round(ttc / 1.18);
   const tva = ttc - ht;
