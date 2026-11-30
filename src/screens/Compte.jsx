@@ -56,7 +56,7 @@ export default function Compte() {
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               <a
                 className="btn btn-secondary"
-                href="https://github.com/nassuagroupe-glitch/NG-Shop/releases/download/v1.0.0/NG-Shop.Setup.1.0.0.exe"
+                href="https://github.com/nassuagroupe-glitch/NG-Shop/releases/download/v1.0.1/NG-Shop.Setup.1.0.1.exe"
               >
                 Windows (.exe)
               </a>
