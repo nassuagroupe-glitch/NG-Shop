@@ -2,7 +2,7 @@
 // Recalcule le montant côté serveur (jamais celui envoyé par le navigateur),
 // crée la transaction CinetPay et renvoie l'URL de la page de paiement.
 import { SERVICES } from '../../src/data.js';
-import { adminDb, cinetpayInit, newTransactionId, paymentEnabled, roundTo5, siteUrl } from '../_lib/payment.js';
+import { adminDb, cinetpayInit, newTransactionId, paymentEnabled, roundAmount, siteUrl } from '../_lib/payment.js';
 
 const DELIVERY_FEE = 3000; // doit rester identique à src/screens/Panier.jsx
 
@@ -40,7 +40,7 @@ async function initPayment(req, res) {
       return a + price * Math.max(1, Number(i.qty) || 1);
     }, 0);
     if (subtotal <= 0) return res.status(400).json({ error: 'montant_invalide' });
-    amount = roundTo5(subtotal + DELIVERY_FEE);
+    amount = roundAmount(subtotal + DELIVERY_FEE);
     description = `Commande NG-Shop ${String(id).slice(0, 8)}`;
     customer = order.customer || {};
     await db.from('orders').update({ total: amount, payment_status: 'En attente de paiement' }).eq('id', id);
@@ -50,11 +50,15 @@ async function initPayment(req, res) {
     if (reqRow.payment_status === 'Payée') return res.status(409).json({ error: 'deja_payee' });
     const service = SERVICES.find((s) => s.name === reqRow.service);
     if (!service) return res.status(400).json({ error: 'service_inconnu' });
-    amount = roundTo5(service.price);
+    amount = roundAmount(service.price);
     description = `Maintenance NG-Shop : ${service.name}`;
     customer = reqRow.customer || {};
     await db.from('maintenance_requests').update({ price: amount, payment_status: 'En attente de paiement' }).eq('id', id);
   }
+
+  if (amount < 100 || amount > 2500000) return res.status(400).json({ error: 'montant_hors_limites' });
+  const email = String(customer.email || '').trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'email_requis' });
 
   const transactionId = newTransactionId();
   await db.from('payments').insert({ transaction_id: transactionId, kind, ref: id, amount });
@@ -62,21 +66,20 @@ async function initPayment(req, res) {
   const base = siteUrl(req);
   const name = splitName(customer.name);
   try {
+    const digits = String(customer.phone || '').replace(/\D/g, '');
+    const phone = digits.length === 10 ? '+225' + digits : digits.length >= 8 ? '+' + digits : '';
+    const returnUrl = `${base}/api/pay/return?transaction_id=${transactionId}`;
     const paymentUrl = await cinetpayInit({
-      transaction_id: transactionId,
+      merchant_transaction_id: transactionId,
       amount,
-      description: description.replace(/[^\p{L}\p{N} :.,'-]/gu, ' ').slice(0, 120),
+      designation: description.replace(/[^\p{L}\p{N} :.,'-]/gu, ' ').slice(0, 200),
+      client_email: email,
+      client_first_name: name.first.padEnd(2, '.').slice(0, 120),
+      client_last_name: name.last.padEnd(2, '.').slice(0, 120),
+      success_url: returnUrl,
+      failed_url: returnUrl,
       notify_url: `${base}/api/pay/notify`,
-      return_url: `${base}/api/pay/return?transaction_id=${transactionId}`,
-      customer_name: name.first,
-      customer_surname: name.last,
-      customer_phone_number: String(customer.phone || '').replace(/\s+/g, ''),
-      customer_address: customer.address || 'Abidjan',
-      customer_city: customer.commune || 'Abidjan',
-      customer_country: 'CI',
-      customer_state: 'CI',
-      customer_zip_code: '00225',
-      metadata: `${kind}:${id}`
+      ...(phone ? { client_phone_number: phone } : {})
     });
     return res.status(200).json({ payment_url: paymentUrl, transaction_id: transactionId });
   } catch (e) {

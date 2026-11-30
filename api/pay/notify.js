@@ -1,12 +1,18 @@
-// URL de notification appelée par CinetPay (GET ou POST) à chaque changement
-// de statut. On ne croit pas le contenu reçu : on revérifie auprès de CinetPay.
-import { paymentEnabled, readTransactionId, syncTransaction } from '../_lib/payment.js';
+// URL de notification appelée par CinetPay (POST JSON) quand une transaction
+// atteint un statut final. On ne croit pas le contenu reçu : on revérifie le
+// statut directement auprès de CinetPay avant de marquer quoi que ce soit payé.
+import { cinetpayCheck, paymentEnabled, syncTransaction } from '../_lib/payment.js';
 
 export default async function handler(req, res) {
-  const transactionId = readTransactionId(req);
-  if (paymentEnabled() && transactionId) {
+  if (paymentEnabled()) {
     try {
-      await syncTransaction(transactionId);
+      const b = req.body && typeof req.body === 'object' ? req.body : {};
+      let merchantId = String(b.merchant_transaction_id || '').trim();
+      if (!merchantId && b.transaction_id) {
+        const check = await cinetpayCheck(String(b.transaction_id));
+        merchantId = String(check?.merchant_transaction_id || '').trim();
+      }
+      if (merchantId) await syncTransaction(merchantId);
     } catch (e) {
       console.error('notify error', e.message);
     }

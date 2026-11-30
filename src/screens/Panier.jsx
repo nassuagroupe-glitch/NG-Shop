@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { PAYMENTS, COMMUNES, fmt } from '../data.js';
 import { useProducts } from '../useProducts.js';
 import { createOrder } from '../useOrders.js';
-import { usePaymentEnabled, startOnlinePayment, ONLINE_PAYMENT, ONLINE_PAYMENT_NOTE } from '../usePayment.js';
+import { usePaymentEnabled, startOnlinePayment, isPaymentSandbox, ONLINE_PAYMENT, ONLINE_PAYMENT_NOTE } from '../usePayment.js';
 
-const EMPTY_CUSTOMER = { name: '', phone: '', commune: COMMUNES[0], address: '', notes: '' };
+const EMPTY_CUSTOMER = { name: '', phone: '', email: '', commune: COMMUNES[0], address: '', notes: '' };
 
 export default function Panier({ st, go, incCart, decCart, removeCart, setPay, clearCart }) {
   const [customer, setCustomer] = useState(EMPTY_CUSTOMER);
@@ -14,7 +14,7 @@ export default function Panier({ st, go, incCart, decCart, removeCart, setPay, c
 
   const PRODUCTS = useProducts();
   const onlineEnabled = usePaymentEnabled();
-  const paymentChoices = onlineEnabled ? [{ id: ONLINE_PAYMENT, note: ONLINE_PAYMENT_NOTE }, ...PAYMENTS] : PAYMENTS;
+  const paymentChoices = onlineEnabled ? [{ id: ONLINE_PAYMENT, note: isPaymentSandbox() ? 'MODE TEST — aucun débit réel' : ONLINE_PAYMENT_NOTE }, ...PAYMENTS] : PAYMENTS;
   const payOnline = onlineEnabled && st.pay === ONLINE_PAYMENT;
   // un produit retiré de la boutique depuis l'ajout au panier est ignoré
   const cartLines = Object.keys(st.cart)
@@ -32,6 +32,10 @@ export default function Panier({ st, go, incCart, decCart, removeCart, setPay, c
     setOrderError(null);
     if (!customer.name.trim() || !customer.phone.trim() || !customer.address.trim()) {
       setOrderError('Merci de renseigner votre nom, votre téléphone et votre adresse de livraison.');
+      return;
+    }
+    if (payOnline && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email.trim())) {
+      setOrderError('Pour payer en ligne, indiquez une adresse email valide (le reçu de paiement y sera envoyé).');
       return;
     }
     setSubmitting(true);
@@ -130,6 +134,10 @@ export default function Panier({ st, go, incCart, decCart, removeCart, setPay, c
                 <div className="field">
                   <label>Téléphone</label>
                   <input className="input" value={customer.phone} onChange={setField('phone')} placeholder="07 00 00 00 00" />
+                </div>
+                <div className="field" style={{ gridColumn: '1 / -1' }}>
+                  <label>Email {payOnline ? '(obligatoire pour le paiement en ligne)' : '(facultatif)'}</label>
+                  <input className="input" type="email" value={customer.email} onChange={setField('email')} placeholder="vous@exemple.com" />
                 </div>
                 <div className="field">
                   <label>Commune</label>

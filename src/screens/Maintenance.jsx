@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { SERVICES, INTER_TYPES, SLOTS, COMMUNES, fmt } from '../data.js';
 import { createMaintenanceRequest } from '../useMaintenance.js';
-import { usePaymentEnabled, startOnlinePayment, ONLINE_PAYMENT, ONLINE_PAYMENT_NOTE } from '../usePayment.js';
+import { usePaymentEnabled, startOnlinePayment, isPaymentSandbox, ONLINE_PAYMENT, ONLINE_PAYMENT_NOTE } from '../usePayment.js';
 
-const EMPTY = { name: '', phone: '', commune: COMMUNES[0], address: '' };
+const EMPTY = { name: '', phone: '', email: '', commune: COMMUNES[0], address: '' };
 
 export default function Maintenance({ st, setInter, setSlot }) {
   const onlineEnabled = usePaymentEnabled();
@@ -22,6 +22,10 @@ export default function Maintenance({ st, setInter, setSlot }) {
     setError(null);
     if (!customer.name.trim() || !customer.phone.trim()) {
       setError('Merci d\'indiquer votre nom et votre téléphone pour que le technicien vous rappelle.');
+      return;
+    }
+    if (payNow && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email.trim())) {
+      setError('Pour payer en ligne, indiquez une adresse email valide (le reçu de paiement y sera envoyé).');
       return;
     }
     if (st.inter === 'Sur site' && !customer.address.trim()) {
@@ -134,6 +138,10 @@ export default function Maintenance({ st, setInter, setSlot }) {
               <label>Téléphone</label>
               <input className="input" value={customer.phone} onChange={setField('phone')} placeholder="07 00 00 00 00" />
             </div>
+            <div className="field" style={{ gridColumn: '1 / -1' }}>
+              <label>Email {onlineEnabled ? '(obligatoire pour payer en ligne)' : '(facultatif)'}</label>
+              <input className="input" type="email" value={customer.email} onChange={setField('email')} placeholder="vous@exemple.com" />
+            </div>
             <div className="field">
               <label>Commune</label>
               <select className="input" value={customer.commune} onChange={setField('commune')}>
@@ -157,7 +165,7 @@ export default function Maintenance({ st, setInter, setSlot }) {
             </button>
           </div>
           <span style={{ fontSize: 12, opacity: 0.6 }}>
-            {onlineEnabled ? `${ONLINE_PAYMENT} : ${ONLINE_PAYMENT_NOTE}. ` : ''}Déplacement Abidjan inclus · hors pièces
+            {onlineEnabled ? `${ONLINE_PAYMENT} : ${isPaymentSandbox() ? 'MODE TEST, aucun débit réel' : ONLINE_PAYMENT_NOTE}. ` : ''}Déplacement Abidjan inclus · hors pièces
           </span>
           {error && <div className="notice" style={{ color: 'var(--color-accent-2-700)' }}>{error}</div>}
         </div>

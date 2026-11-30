@@ -5,11 +5,20 @@ export const ONLINE_PAYMENT = 'Paiement en ligne';
 export const ONLINE_PAYMENT_NOTE = 'Orange Money, MTN, Moov, Wave ou carte bancaire';
 
 let configPromise = null;
+let sandboxMode = false;
+
+/** true si les clés CinetPay sont des clés de test (Sandbox : aucun argent réel). */
+export function isPaymentSandbox() {
+  return sandboxMode;
+}
 function loadConfig() {
   if (!configPromise) {
     configPromise = fetch('/api/pay/config')
       .then((r) => (r.ok ? r.json() : { enabled: false }))
-      .then((j) => Boolean(j && j.enabled))
+      .then((j) => {
+        sandboxMode = Boolean(j && j.enabled && j.sandbox);
+        return Boolean(j && j.enabled);
+      })
       .catch(() => false);
   }
   return configPromise;
