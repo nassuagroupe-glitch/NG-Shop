@@ -87,6 +87,10 @@ async function initPayment(req, res) {
     await db.from('payments').update({ status: 'ERREUR_INIT', raw: e.details || null }).eq('transaction_id', transactionId);
     const d = e.details || {};
     const reason = { step: e.message, code: d.code ?? null, status: d.status ?? null, message: d.message ?? d.description ?? d.details?.message ?? null };
+    if (d.status === 'NOT_ALLOWED') {
+      // adresse IP sortante du serveur, utile pour le support CinetPay (liste blanche)
+      reason.server_ip = await fetch('https://api.ipify.org').then((r) => r.text()).catch(() => null);
+    }
     return res.status(502).json({ error: 'cinetpay_indisponible', reason });
   }
 }
