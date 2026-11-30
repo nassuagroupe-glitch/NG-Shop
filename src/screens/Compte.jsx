@@ -62,7 +62,7 @@ export default function Compte() {
               </a>
               <a
                 className="btn btn-secondary"
-                href="https://github.com/nassuagroupe-glitch/NG-Shop/releases/download/v1.0.0/NG-Shop.apk"
+                href="https://github.com/nassuagroupe-glitch/NG-Shop/releases/download/v1.0.1/NG-Shop-1.0.1.apk"
               >
                 Android (.apk)
               </a>

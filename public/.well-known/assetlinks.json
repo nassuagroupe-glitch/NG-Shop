@@ -2,7 +2,7 @@
       "relation": ["delegate_permission/common.handle_all_urls"],
       "target": {
         "namespace": "android_app",
-        "package_name": "app.railway.up.ng_shop_production_b972.twa",
-        "sha256_cert_fingerprints": ["18:2A:A8:15:82:F5:E1:E0:C3:0E:18:95:0C:09:99:EE:1E:71:9E:CF:07:E1:33:90:A4:EC:37:2D:60:CA:34:59"]
+        "package_name": "app.vercel.ng_shop_one.twa",
+        "sha256_cert_fingerprints": ["CE:F9:0F:24:E0:51:02:19:4F:02:DB:50:25:FD:FC:33:08:B5:E5:CD:01:F4:AF:12:45:92:6C:74:75:7A:43:9D"]
       }
     }]
