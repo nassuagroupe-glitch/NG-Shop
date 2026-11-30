@@ -86,7 +86,7 @@ async function initPayment(req, res) {
     console.error('CinetPay init error', e.details || e.message);
     await db.from('payments').update({ status: 'ERREUR_INIT', raw: e.details || null }).eq('transaction_id', transactionId);
     const d = e.details || {};
-    const reason = { step: e.message, code: d.code ?? null, status: d.status ?? null, message: d.message ?? d.details?.message ?? null };
+    const reason = { step: e.message, code: d.code ?? null, status: d.status ?? null, message: d.message ?? d.description ?? d.details?.message ?? null };
     return res.status(502).json({ error: 'cinetpay_indisponible', reason });
   }
 }
