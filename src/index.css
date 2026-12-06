@@ -314,6 +314,8 @@ main.screen { flex: 1; width: 100%; max-width: 1300px; margin: 0 auto; padding: 
   text-align: left; background: transparent; border: 0; padding: 0; cursor: pointer;
   font-family: var(--font-heading); font-weight: 700; font-size: 16px; line-height: 1.25; color: var(--color-text);
 }
+a.product-name-btn { display: block; text-decoration: none; }
+a.product-name-btn:hover { text-decoration: underline; }
 .product-price-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 6px; flex-wrap: wrap; }
 .product-price { font-family: var(--font-heading); font-weight: 700; font-size: 17px; }
 .stock-tag { font-size: 13px; }

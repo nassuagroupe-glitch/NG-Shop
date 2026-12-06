@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getProducts } from './useProducts.js';
+import { productIdFromPath, productPath } from './routing.js';
 
 const STORAGE_KEY = 'ng-shop-state-v1';
 
@@ -10,7 +11,7 @@ const DEFAULT_STATE = {
   posLines: [], scan: '', cashDone: false
 };
 
-function loadInitial() {
+function loadSaved() {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_STATE;
@@ -21,8 +22,16 @@ function loadInitial() {
   }
 }
 
+function loadInitial() {
+  const state = loadSaved();
+  // Une adresse /produit/... (lien partagé, résultat Google) l'emporte sur l'écran mémorisé.
+  const pid = productIdFromPath(window.location.pathname);
+  return pid ? { ...state, screen: 'produit', pid } : state;
+}
+
 export function useShop() {
   const [st, setSt] = useState(loadInitial);
+  const firstSync = useRef(true);
 
   useEffect(() => {
     try {
@@ -31,6 +40,36 @@ export function useShop() {
       // stockage indisponible (navigation privée, quota) — l'app reste utilisable en mémoire
     }
   }, [st]);
+
+  // État -> adresse : un produit ouvert a son adresse /produit/..., tout autre écran revient à /.
+  useEffect(() => {
+    const first = firstSync.current;
+    firstSync.current = false;
+    const urlPid = productIdFromPath(window.location.pathname);
+    // replaceState au premier passage (pas d'entrée d'historique en plus), pushState ensuite
+    // (le bouton « Précédent » du navigateur fonctionne).
+    const change = (path) => window.history[first ? 'replaceState' : 'pushState'](null, '', path);
+    if (st.screen === 'produit') {
+      if (urlPid === st.pid) return; // déjà sur la bonne adresse
+      const p = getProducts().find((x) => x.id === st.pid);
+      if (p) change(productPath(p));
+    } else if (urlPid !== null) {
+      change('/');
+    }
+  }, [st.screen, st.pid]);
+
+  // Adresse -> état : boutons Précédent / Suivant du navigateur.
+  useEffect(() => {
+    const onPop = () => {
+      const pid = productIdFromPath(window.location.pathname);
+      setSt((s) => {
+        if (pid) return { ...s, screen: 'produit', pid };
+        return s.screen === 'produit' ? { ...s, screen: 'boutique' } : s;
+      });
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
 
   const patch = (p) => setSt((s) => ({ ...s, ...(typeof p === 'function' ? p(s) : p) }));
 
