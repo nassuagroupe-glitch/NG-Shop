@@ -78,6 +78,8 @@ a { color: var(--color-accent-700); text-underline-offset: 3px; }
 .btn-secondary { border-color: var(--color-divider); background: var(--color-bg); }
 .btn-secondary:hover { background: var(--color-surface); }
 .btn-secondary:active { background: var(--color-neutral-100); }
+.btn-whatsapp { background: #0f7a43; color: #fff; }
+.btn-whatsapp:hover { background: #0b6337; }
 .btn-ghost { color: var(--color-accent-700); padding-inline: var(--space-1); }
 .btn-ghost:hover { background: var(--color-accent-100); }
 .btn-block { width: 100%; margin-top: var(--space-2); }
