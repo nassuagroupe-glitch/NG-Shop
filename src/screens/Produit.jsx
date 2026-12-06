@@ -8,7 +8,18 @@ import { productIdFromPath, productPath } from '../routing.js';
 import { productSeo } from '../seoData.js';
 import { applyPageMeta, resetPageMeta } from '../seo.js';
 
-const WHATSAPP_HREF = 'https://wa.me/2250101103701?text=' + encodeURIComponent('Bonjour NG-Shop, j\'aimerais avoir des informations.');
+const WHATSAPP_NUMBER = '2250101103701';
+const WHATSAPP_HREF = `https://wa.me/${WHATSAPP_NUMBER}?text=` + encodeURIComponent('Bonjour NG-Shop, j\'aimerais avoir des informations.');
+
+// Message WhatsApp prérempli : le produit, son prix et le lien de la fiche, pour que NG-Shop
+// sache tout de suite de quoi il s'agit.
+function orderWhatsAppHref(p) {
+  const url = window.location.origin + productPath(p);
+  const text = p.stock === 0
+    ? `Bonjour NG-Shop, ${p.name} (réf. ${p.code}) est en rupture : quand sera-t-il de nouveau disponible ?\n${url}`
+    : `Bonjour NG-Shop, je souhaite commander : ${p.name} (réf. ${p.code}) à ${fmt(p.price)}.\n${url}`;
+  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
+}
 
 const EMPTY_REVIEW = { customerName: '', rating: 0, comment: '' };
 
@@ -99,6 +110,9 @@ function ProduitDetail({ current, go, addToCart }) {
           <div style={{ fontSize: 12, opacity: 0.6, marginBottom: 20 }}>Prix TTC · TVA 18 % incluse · garantie atelier 12 mois</div>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 24 }}>
             <button className="btn btn-primary btn-pill" onClick={() => addToCart(current.id)}>Ajouter au panier</button>
+            <a className="btn btn-whatsapp btn-pill" href={orderWhatsAppHref(current)} target="_blank" rel="noopener noreferrer">
+              {current.stock === 0 ? 'Demander la disponibilité' : 'Commander sur WhatsApp'}
+            </a>
             <button className="btn btn-secondary" onClick={() => go('panier')}>Voir le panier</button>
             <button className="btn btn-secondary" onClick={() => go('maintenance')}>Demander l'installation</button>
           </div>

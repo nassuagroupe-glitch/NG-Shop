@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useShop } from './useShop.js';
 import { cartTotal } from './data.js';
 import { useProducts } from './useProducts.js';
@@ -12,10 +12,13 @@ import Produit from './screens/Produit.jsx';
 import Panier from './screens/Panier.jsx';
 import Maintenance from './screens/Maintenance.jsx';
 import Suivi from './screens/Suivi.jsx';
-import Caisse from './screens/Caisse.jsx';
-import Dashboard from './screens/Dashboard.jsx';
 import Compte from './screens/Compte.jsx';
 import PaiementResultat from './screens/PaiementResultat.jsx';
+
+// Écrans réservés au personnel (caisse, tableau de bord et gestion des produits) : chargés
+// seulement quand on les ouvre, pour que les clients téléchargent moins de code.
+const Caisse = lazy(() => import('./screens/Caisse.jsx'));
+const Dashboard = lazy(() => import('./screens/Dashboard.jsx'));
 
 export default function App() {
   const shop = useShop();
@@ -34,6 +37,7 @@ export default function App() {
       <Header st={st} setQ={shop.setQ} go={shop.go} setRole={shop.setRole} cartCount={cartCount} cartAmount={cartTotal(st.cart, products)} />
       <NavBar st={st} go={shop.go} cartCount={cartCount} />
       <main className="screen">
+        <Suspense fallback={<div style={{ padding: 24, opacity: 0.6 }}>Chargement…</div>}>
         {paymentTx && <PaiementResultat transactionId={paymentTx} onClose={() => { setPaymentTx(null); shop.go('boutique'); }} />}
         {!paymentTx && st.screen === 'boutique' && (
           <Boutique st={st} setCat={shop.setCat} setQ={shop.setQ} openProduct={shop.openProduct} addToCart={shop.addToCart} go={shop.go} />
@@ -51,6 +55,7 @@ export default function App() {
         )}
         {!paymentTx && st.screen === 'dashboard' && <Dashboard />}
         {!paymentTx && st.screen === 'compte' && <Compte />}
+        </Suspense>
       </main>
       <TrustStrip />
       <WhatsAppButton />
