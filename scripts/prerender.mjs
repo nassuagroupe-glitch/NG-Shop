@@ -15,10 +15,12 @@ import { loadEnv } from 'vite';
 import { PRODUCTS as SEED_PRODUCTS, fmt } from '../src/data.js';
 import { productPath } from '../src/routing.js';
 import { productSeo } from '../src/seoData.js';
+import { catalogFingerprint, fetchCatalog } from '../api/_lib/catalog.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
-const env = loadEnv('production', root, 'VITE_');
+// variables du système (Vercel) + fichiers .env locaux
+const env = { ...process.env, ...loadEnv('production', root, 'VITE_') };
 
 const SITE_URL = (
   process.env.SITE_URL ||
@@ -29,32 +31,14 @@ const SITE_URL = (
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 async function loadProducts() {
-  const url = env.VITE_SUPABASE_URL;
-  const key = env.VITE_SUPABASE_ANON_KEY;
-  if (url && key) {
-    try {
-      const res = await fetch(`${url}/rest/v1/products?select=*&visible=eq.true&order=position.asc`, {
-        headers: { apikey: key, Authorization: `Bearer ${key}` },
-        signal: AbortSignal.timeout(10000)
-      });
-      if (res.ok) {
-        const rows = await res.json();
-        if (Array.isArray(rows) && rows.length > 0) {
-          console.log(`[prerender] ${rows.length} produits lus depuis Supabase`);
-          return rows.map((r) => ({
-            id: r.id, name: r.name, cat: r.cat, price: Number(r.price), stock: Number(r.stock),
-            code: r.code, image: r.image || null, blurb: r.blurb || ''
-          }));
-        }
-      }
-      console.warn(`[prerender] Supabase a répondu sans produits (HTTP ${res.status}) : catalogue de secours utilisé`);
-    } catch (e) {
-      console.warn('[prerender] Supabase injoignable (' + e.message + ') : catalogue de secours utilisé');
-    }
-  } else {
-    console.warn('[prerender] VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY absents : catalogue de secours utilisé');
+  try {
+    const products = await fetchCatalog(env);
+    console.log(`[prerender] ${products.length} produits lus depuis Supabase`);
+    return { products, source: 'supabase' };
+  } catch (e) {
+    console.warn(`[prerender] ${e.message} : catalogue de secours (src/data.js) utilisé`);
+    return { products: SEED_PRODUCTS.filter((p) => p.visible !== false), source: 'fallback' };
   }
-  return SEED_PRODUCTS.filter((p) => p.visible !== false);
 }
 
 // Remplace l'attribut d'une balise ; renvoie [html, ancienneValeur].
@@ -111,7 +95,7 @@ function render(template, p) {
 
 async function main() {
   const template = await readFile(path.join(dist, 'index.html'), 'utf8');
-  const products = await loadProducts();
+  const { products, source } = await loadProducts();
   const today = new Date().toISOString().slice(0, 10);
   const urls = [{ loc: SITE_URL + '/', priority: '1.0', changefreq: 'weekly' }];
 
@@ -130,6 +114,12 @@ async function main() {
     urls.map((u) => `  <url>\n    <loc>${esc(u.loc)}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>${u.changefreq}</changefreq>\n    <priority>${u.priority}</priority>\n  </url>`).join('\n') +
     '\n</urlset>\n';
   await writeFile(path.join(dist, 'sitemap.xml'), xml, 'utf8');
+
+  // Empreinte du catalogue publié : api/rebuild.js la compare au catalogue Supabase
+  // pour savoir si un nouveau déploiement est nécessaire.
+  const fingerprint = { hash: catalogFingerprint(products), source, count: products.length, builtAt: new Date().toISOString() };
+  await writeFile(path.join(dist, 'catalog-fingerprint.json'), JSON.stringify(fingerprint) + '\n', 'utf8');
+
   console.log(`[prerender] ${urls.length - 1} pages produit + sitemap.xml générés (${SITE_URL})`);
 }
 
