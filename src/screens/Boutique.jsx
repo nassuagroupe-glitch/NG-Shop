@@ -1,4 +1,4 @@
-import { SERVICES, CATEGORY_ICONS, fmt, discountOf } from '../data.js';
+import { SERVICES, CATEGORY_ICONS, fmt } from '../data.js';
 import { useProducts } from '../useProducts.js';
 import HeroCarousel from '../components/HeroCarousel.jsx';
 import TileLogoSlides from '../components/TileLogoSlides.jsx';
@@ -140,14 +140,9 @@ function CategoryRail({ title, products, onSeeMore, openProduct, addToCart, rati
 
 function ProductCard({ p, openProduct, addToCart, rating }) {
   const lowStock = p.stock <= 4;
-  const { percent, oldPrice } = discountOf(p);
   return (
     <article className="card product-card">
-      {lowStock ? (
-        <span className="tag tag-badge product-badge">{p.stock === 0 ? 'Rupture' : 'Stock faible'}</span>
-      ) : (
-        <span className="discount-badge">-{percent}%</span>
-      )}
+      {lowStock && <span className="tag tag-badge product-badge">{p.stock === 0 ? 'Rupture' : 'Stock faible'}</span>}
       <div className="photo">{p.image ? <img src={p.image} alt={p.name} loading="lazy" decoding="async" /> : p.name}</div>
       <div className="card-kicker">{p.cat}</div>
       <a
@@ -172,7 +167,6 @@ function ProductCard({ p, openProduct, addToCart, rating }) {
       <div className="product-price-row">
         <span className="price-group">
           <span className="product-price">{fmt(p.price)}</span>
-          <span className="product-oldprice">{fmt(oldPrice)}</span>
         </span>
         <StockInline p={p} />
       </div>

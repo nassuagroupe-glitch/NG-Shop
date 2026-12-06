@@ -321,12 +321,6 @@ a.product-name-btn:hover { text-decoration: underline; }
 .stock-tag { font-size: 13px; }
 .stock-inline { font-size: 12px; white-space: nowrap; }
 .price-group { display: inline-flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-.product-oldprice { font-size: 12px; text-decoration: line-through; color: color-mix(in srgb, var(--color-text) 45%, transparent); }
-.discount-badge {
-  position: absolute; top: 22px; left: 22px; z-index: 1;
-  background: var(--color-accent-2); color: #fff; font-size: 11px; font-weight: 700;
-  letter-spacing: 0.02em; padding: 3px 8px; border-radius: var(--radius-sm);
-}
 
 /* — product rails (rangées par catégorie, style marketplace) — */
 .product-rail { display: flex; gap: 16px; overflow-x: auto; padding-bottom: 8px; }
@@ -501,9 +495,8 @@ a.product-name-btn:hover { text-decoration: underline; }
   .product-price-row { padding-top: 2px; }
   .product-price { font-size: 8px; }
   .stock-inline { font-size: 6px; }
-  .product-badge, .discount-badge { top: 10px; left: 10px; font-size: 8px; padding: 2px 5px; }
+  .product-badge { top: 10px; left: 10px; font-size: 8px; padding: 2px 5px; }
   .product-card .btn-block { font-size: 8px; padding: 4px 6px; margin-top: 4px; }
-  .product-oldprice { font-size: 6px; }
   .price-group { gap: 4px; }
 
   .product-rail { gap: 6px; }
@@ -543,7 +536,6 @@ a.product-name-btn:hover { text-decoration: underline; }
   .total-due-row { font-size: 14px !important; }
   .product-title { font-size: 20px !important; margin-bottom: 6px !important; }
   .product-title-price { font-size: 18px !important; }
-  .product-title-price + .product-oldprice { font-size: 12px !important; }
   .pos-total { font-size: 26px; }
   .kpi-value { font-size: 22px; }
 }

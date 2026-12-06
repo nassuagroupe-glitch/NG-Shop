@@ -26,7 +26,10 @@ function loadInitial() {
   const state = loadSaved();
   // Une adresse /produit/... (lien partagé, résultat Google) l'emporte sur l'écran mémorisé.
   const pid = productIdFromPath(window.location.pathname);
-  return pid ? { ...state, screen: 'produit', pid } : state;
+  if (pid) return { ...state, screen: 'produit', pid };
+  // À l'accueil (/), on ne rouvre pas le dernier produit consulté : l'adresse fait foi,
+  // et ce produit a pu être retiré du catalogue entre-temps.
+  return state.screen === 'produit' ? { ...state, screen: 'boutique' } : state;
 }
 
 export function useShop() {

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { fmt, discountOf } from '../data.js';
+import { fmt } from '../data.js';
 import { useProducts, isCatalogFromDatabase } from '../useProducts.js';
 import { StockTag } from './Boutique.jsx';
 import { useProductReviews, submitReview } from '../useReviews.js';
@@ -33,7 +33,6 @@ export default function Produit({ st, go, addToCart }) {
 }
 
 function ProduitDetail({ current, go, addToCart }) {
-  const { percent, oldPrice } = discountOf(current);
   const { reviews, loading: reviewsLoading, average, count } = useProductReviews(current.id);
 
   // Titre, description, aperçu de partage et données structurées propres à ce produit.
@@ -78,7 +77,6 @@ function ProduitDetail({ current, go, addToCart }) {
       </button>
       <div className="split-layout" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 44, alignItems: 'start' }}>
         <div className="photo" style={{ aspectRatio: '4/3', position: 'relative' }}>
-          <span className="discount-badge">-{percent}%</span>
           {current.image ? <img src={current.image} alt={current.name} decoding="async" fetchPriority="high" /> : 'Photo produit'}
         </div>
         <div>
@@ -96,7 +94,6 @@ function ProduitDetail({ current, go, addToCart }) {
           <p style={{ opacity: 0.78 }}>{current.blurb}</p>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap', margin: '20px 0 4px' }}>
             <div className="product-title-price">{fmt(current.price)}</div>
-            <span className="product-oldprice" style={{ fontSize: 16 }}>{fmt(oldPrice)}</span>
             <StockTag p={current} />
           </div>
           <div style={{ fontSize: 12, opacity: 0.6, marginBottom: 20 }}>Prix TTC · TVA 18 % incluse · garantie atelier 12 mois</div>
