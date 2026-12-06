@@ -4,6 +4,7 @@ import HeroCarousel from '../components/HeroCarousel.jsx';
 import TileLogoSlides from '../components/TileLogoSlides.jsx';
 import Stars from '../components/Stars.jsx';
 import { useAllRatings } from '../useReviews.js';
+import { productPath } from '../routing.js';
 
 const PME_LOGOS = ['/pme/office365.png', '/pme/windows.png', '/pme/windev.png'];
 const REPAIR_IMAGES = ['/repair/repair1.png', '/repair/repair2.svg', '/repair/repair3.jpg'];
@@ -147,11 +148,20 @@ function ProductCard({ p, openProduct, addToCart, rating }) {
       ) : (
         <span className="discount-badge">-{percent}%</span>
       )}
-      <div className="photo">{p.image ? <img src={p.image} alt={p.name} /> : p.name}</div>
+      <div className="photo">{p.image ? <img src={p.image} alt={p.name} loading="lazy" decoding="async" /> : p.name}</div>
       <div className="card-kicker">{p.cat}</div>
-      <button className="product-name-btn" onClick={() => openProduct(p.id)}>
+      <a
+        className="product-name-btn"
+        href={productPath(p)}
+        onClick={(e) => {
+          // clic simple : navigation sans recharger la page ; clic molette / Ctrl / Cmd : nouvel onglet normal
+          if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+          e.preventDefault();
+          openProduct(p.id);
+        }}
+      >
         {p.name}
-      </button>
+      </a>
       <div className="card-meta">réf. {p.code}</div>
       {rating && (
         <div className="rating-summary">

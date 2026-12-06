@@ -1,9 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { fmt, discountOf } from '../data.js';
-import { useProducts } from '../useProducts.js';
+import { useProducts, isCatalogFromDatabase } from '../useProducts.js';
 import { StockTag } from './Boutique.jsx';
 import { useProductReviews, submitReview } from '../useReviews.js';
 import Stars from '../components/Stars.jsx';
+import { productIdFromPath, productPath } from '../routing.js';
+import { productSeo } from '../seoData.js';
+import { applyPageMeta, resetPageMeta } from '../seo.js';
 
 const WHATSAPP_HREF = 'https://wa.me/2250101103701?text=' + encodeURIComponent('Bonjour NG-Shop, j\'aimerais avoir des informations.');
 
@@ -11,9 +14,39 @@ const EMPTY_REVIEW = { customerName: '', rating: 0, comment: '' };
 
 export default function Produit({ st, go, addToCart }) {
   const PRODUCTS = useProducts();
-  const current = PRODUCTS.find((p) => p.id === st.pid) || PRODUCTS[0];
+  const current = PRODUCTS.find((p) => p.id === st.pid);
+
+  if (!current) {
+    // Adresse /produit/... inconnue : soit le catalogue n'a pas encore répondu, soit le produit n'existe plus.
+    const loading = !isCatalogFromDatabase();
+    return (
+      <section>
+        <button className="btn btn-ghost" onClick={() => go('boutique')} style={{ paddingLeft: 0, marginBottom: 18 }}>
+          ← Retour au catalogue
+        </button>
+        <h1 className="product-title">{loading ? 'Chargement du produit…' : 'Produit introuvable'}</h1>
+        {!loading && <p style={{ opacity: 0.78 }}>Ce produit n'est plus disponible ou son adresse a changé. Retrouvez tout notre matériel dans le catalogue.</p>}
+      </section>
+    );
+  }
+  return <ProduitDetail current={current} go={go} addToCart={addToCart} />;
+}
+
+function ProduitDetail({ current, go, addToCart }) {
   const { percent, oldPrice } = discountOf(current);
   const { reviews, loading: reviewsLoading, average, count } = useProductReviews(current.id);
+
+  // Titre, description, aperçu de partage et données structurées propres à ce produit.
+  useEffect(() => {
+    const path = productPath(current);
+    // Le produit a été renommé : on met l'adresse à jour dans la barre d'adresse.
+    if (window.location.pathname !== path && productIdFromPath(window.location.pathname) === current.id) {
+      window.history.replaceState(null, '', path);
+    }
+    applyPageMeta(productSeo(current, window.location.origin, count > 0 ? { average, count } : null));
+    return resetPageMeta;
+  }, [current, average, count]);
+
   const [form, setForm] = useState(EMPTY_REVIEW);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
@@ -46,7 +79,7 @@ export default function Produit({ st, go, addToCart }) {
       <div className="split-layout" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 44, alignItems: 'start' }}>
         <div className="photo" style={{ aspectRatio: '4/3', position: 'relative' }}>
           <span className="discount-badge">-{percent}%</span>
-          {current.image ? <img src={current.image} alt={current.name} /> : 'Photo produit'}
+          {current.image ? <img src={current.image} alt={current.name} decoding="async" fetchPriority="high" /> : 'Photo produit'}
         </div>
         <div>
           <div style={{ fontSize: 10, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--color-accent)', marginBottom: 8 }}>
